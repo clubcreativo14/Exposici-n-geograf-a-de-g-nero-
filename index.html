@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Geografía de Género · Redes de Trata</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -402,6 +404,65 @@ h1 {
 .pin-role.transito { background: rgba(147,197,253,0.15); color: #93c5fd; }
 .pin-role.estudio { background: rgba(252,211,77,0.15); color: #fcd34d; }
 
+
+/* ── PESTAÑAS DEL MAPA ── */
+.map-tabs {
+  display: flex; gap: 0;
+  width: 100%; max-width: 840px;
+  margin-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-bottom: none;
+}
+.map-tab {
+  flex: 1; padding: 12px 8px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.85rem; font-weight: 800;
+  cursor: pointer; border: none;
+  background: var(--surface2); color: var(--muted);
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.map-tab.active {
+  background: var(--violet); color: white;
+}
+.map-tab:hover:not(.active) {
+  background: rgba(123,47,190,0.15); color: var(--cream);
+}
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Leaflet container */
+#leaflet-map {
+  width: 100%; height: 400px;
+  border-radius: 0 0 12px 12px;
+  z-index: 1;
+  background: #0d1b2a;
+  min-height: 400px;
+}
+
+/* Popup leaflet custom */
+.leaflet-popup-content-wrapper {
+  background: #1a2235 !important;
+  border: 1px solid #7B2FBE !important;
+  border-radius: 12px !important;
+  color: #F0EBE3 !important;
+  font-family: 'Nunito', sans-serif !important;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.5) !important;
+}
+.leaflet-popup-tip { background: #1a2235 !important; }
+.leaflet-popup-content { margin: 14px 16px !important; font-size: 0.85rem !important; line-height: 1.6 !important; }
+.leaflet-popup-close-button { color: #a855f7 !important; font-size: 1.1rem !important; }
+.pop-title { font-weight: 800; font-size: 1rem; margin-bottom: 4px; }
+.pop-role { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; padding: 2px 8px; border-radius: 10px; display: inline-block; margin-bottom: 8px; }
+.pop-role.destino { background: rgba(134,239,172,0.15); color: #86efac; }
+.pop-role.origen { background: rgba(252,165,165,0.15); color: #fca5a5; }
+.pop-role.transito { background: rgba(147,197,253,0.15); color: #93c5fd; }
+.pop-role.estudio { background: rgba(252,211,77,0.15); color: #fcd34d; }
+.pop-desc { color: #8892a4; font-size: 0.82rem; }
+
 /* ── BOTONES DE NAVEGACIÓN ── */
 .nav-buttons {
   display: flex; gap: 12px; flex-wrap: wrap;
@@ -658,8 +719,19 @@ h1 {
 <div class="page" id="p-mapa">
   <p class="sec-eyebrow">Sección 2</p>
   <h2 class="sec-title">El mapa de las rutas 🌍</h2>
-  <p class="sec-desc">Pasá el mouse (o tocá) los puntos para ver información de cada zona. Las líneas muestran las rutas de tráfico identificadas por Acharya (2005).</p>
+  <p class="sec-desc">Dos formas de explorar las rutas de tráfico identificadas por Acharya (2005).</p>
 
+  <!-- PESTAÑAS -->
+  <div class="map-tabs">
+    <button class="map-tab active" onclick="switchTab('tab-original', this)">
+      🗺️ Mapa original del texto
+    </button>
+    <button class="map-tab" onclick="switchTab('tab-leaflet', this)">
+      🌍 Mapa interactivo
+    </button>
+  </div>
+
+  <div class="tab-content active" id="tab-original">
   <div class="map-wrapper">
       <!-- LEYENDA VISUAL CON COLORES -->
       <div style="margin-bottom:14px;">
@@ -785,6 +857,17 @@ h1 {
         💡 <strong>Tip:</strong> Tocá los 📍 para ver información de cada zona.
       </p>
     </div>
+  </div><!-- fin tab-original -->
+
+  <!-- TAB MAPA INTERACTIVO LEAFLET -->
+  <div class="tab-content" id="tab-leaflet" style="width:100%;max-width:840px;">
+    <div id="leaflet-map"></div>
+    <p style="font-size:0.75rem;color:var(--muted);margin-top:10px;line-height:1.5;padding:0 4px;">
+      📌 <strong>Fuente:</strong> Acharya, A.K. y Jarquín Sánchez, M.E. (2005). Rutas de tráfico de mujeres en el mundo.<br>
+      💡 <strong>Tip:</strong> Tocá cada marcador para ver información. Podés hacer zoom y mover el mapa.
+    </p>
+  </div><!-- fin tab-leaflet -->
+
 
   <div class="nav-buttons">
     <button class="btn-nav" onclick="goTo('conceptos')">← Conceptos</button>
@@ -978,6 +1061,117 @@ function initTimeline(){
     entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
   }, {threshold:0.2});
   document.querySelectorAll('.tl-item').forEach(el=>obs.observe(el));
+}
+
+
+// ── PESTAÑAS DEL MAPA ──
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.map-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  btn.classList.add('active');
+  if (tabId === 'tab-leaflet') {
+    if (!window._leafletInit) {
+      // Esperar a que el DOM muestre el contenedor antes de inicializar
+      setTimeout(() => {
+        initLeaflet();
+        window._leafletInit = true;
+      }, 100);
+    } else if (window._leafletMap) {
+      // Ya inicializado: recalcular tamaño
+      setTimeout(() => window._leafletMap.invalidateSize(), 100);
+    }
+  }
+}
+
+// ── MAPA LEAFLET ──
+function initLeaflet() {
+  const map = L.map('leaflet-map', {
+    center: [20, 20],
+    zoom: 2,
+    zoomControl: true,
+    scrollWheelZoom: true,
+  });
+  window._leafletMap = map;
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '© OpenStreetMap © CARTO',
+    subdomains: 'abcd', maxZoom: 10
+  }).addTo(map);
+
+  // Zonas con colores según rol
+  const zonas = [
+    {
+      name: 'Europa Occidental',
+      rol: 'destino', color: '#86efac',
+      lat: 48, lng: 10,
+      info: 'Principal zona de <strong>destino</strong>. Recibe personas de Asia Central, África y América Latina. Es donde convergen la mayoría de las rutas del mapa.'
+    },
+    {
+      name: 'México / América del Norte',
+      rol: 'estudio', color: '#fcd34d',
+      lat: 23, lng: -102,
+      info: '<strong>Caso de estudio</strong> de Acharya. La trata en México es interna por los controles fronterizos con EE.UU. Monterrey fue el centro de su investigación.'
+    },
+    {
+      name: 'América del Sur',
+      rol: 'origen', color: '#fca5a5',
+      lat: -15, lng: -55,
+      info: 'Zona de <strong>origen</strong>. En Argentina, el 98% de las víctimas judicializadas son mujeres (INECIP/UFASE, 2012).'
+    },
+    {
+      name: 'África Subsahariana',
+      rol: 'origen', color: '#fca5a5',
+      lat: 5, lng: 20,
+      info: 'Zona de <strong>origen</strong>. La pobreza extrema y la inestabilidad política generan condiciones de alta vulnerabilidad.'
+    },
+    {
+      name: 'Asia Central / Oriente Medio',
+      rol: 'transito', color: '#93c5fd',
+      lat: 40, lng: 58,
+      info: 'Zona de <strong>origen / tránsito</strong>. Países como Moldavia y Ucrania son zonas de origen. La inestabilidad possoviética facilitó el crecimiento de estas redes.'
+    },
+    {
+      name: 'Asia del Sur',
+      rol: 'origen', color: '#fca5a5',
+      lat: 20, lng: 78,
+      info: 'Zona de <strong>origen</strong>. India y países vecinos. Acharya analizó cómo la pobreza y ciertos factores culturales aumentan la vulnerabilidad de las mujeres.'
+    },
+    {
+      name: 'Sudeste Asiático / Oceanía',
+      rol: 'transito', color: '#93c5fd',
+      lat: -5, lng: 118,
+      info: 'Zona de <strong>tránsito</strong>. Las rutas hacia Europa y América del Norte pasan por esta región.'
+    },
+  ];
+
+  const roleLabel = {
+    destino: 'DESTINO', origen: 'ORIGEN',
+    transito: 'TRÁNSITO', estudio: 'CASO DE ESTUDIO'
+  };
+
+  zonas.forEach(z => {
+    // Círculo de color
+    const circle = L.circleMarker([z.lat, z.lng], {
+      radius: 12,
+      fillColor: z.color,
+      color: '#fff',
+      weight: 2,
+      opacity: 1,
+      fillOpacity: 0.9
+    }).addTo(map);
+
+    const popupHtml = `
+      <div class="pop-title">${z.name}</div>
+      <span class="pop-role ${z.rol}">${roleLabel[z.rol]}</span>
+      <div class="pop-desc">${z.info}</div>
+    `;
+
+    circle.bindPopup(popupHtml, { maxWidth: 240 });
+    circle.on('click', function() {
+      map.flyTo([z.lat, z.lng], 4, { duration: 1.5 });
+    });
+  });
 }
 
 // Cerrar menú al tocar fuera
